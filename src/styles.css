@@ -1,0 +1,67 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1e2925;
+  background: #f8f7f4;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .62; }
+
+main { min-height: 100vh; }
+.hero { max-width: 1080px; margin: 0 auto; padding: 64px 28px 72px; text-align: center; }
+.preview-badge { display: inline-block; border: 1px solid #d6b961; color: #5b4b14; background: #fff9dc; padding: 8px 12px; border-radius: 999px; font-size: .82rem; font-weight: 700; margin-bottom: 36px; }
+.eyebrow { margin: 0 0 12px; font-size: .76rem; letter-spacing: .15em; font-weight: 800; color: #797055; }
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: #1e2925; }
+h1 { max-width: 850px; margin: 0 auto; font-size: clamp(2.45rem, 6vw, 5rem); line-height: .98; letter-spacing: -.045em; }
+h2 { margin: 0; font-size: clamp(1.85rem, 3vw, 2.8rem); line-height: 1.05; }
+h3 { margin: 10px 0 8px; font-size: 1.25rem; }
+.hero-copy { max-width: 630px; color: #5f6964; font-size: 1.08rem; line-height: 1.65; margin: 26px auto 34px; }
+.scan-form { max-width: 720px; margin: 0 auto; text-align: left; }
+.scan-form label { display: block; margin: 0 0 8px; font-size: .9rem; font-weight: 800; }
+.scan-input-row { display: flex; border: 1px solid #cfd5d1; padding: 5px; background: #fff; border-radius: 12px; box-shadow: 0 8px 30px rgba(32, 47, 39, .08); }
+input { min-width: 0; width: 100%; border: 1px solid #d8dfda; border-radius: 7px; padding: 13px 14px; color: #19231f; background: #fff; }
+.scan-input-row input { border: 0; outline: 0; }
+button { border: 0; padding: 13px 18px; border-radius: 8px; color: #fff; background: #1f5643; font-weight: 800; white-space: nowrap; }
+button:hover:not(:disabled) { background: #174435; }
+.form-note, .counter { color: #6c766f; font-size: .84rem; text-align: center; }
+.counter { margin-top: 28px; font-weight: 700; }
+
+.results { max-width: 1080px; margin: 0 auto; padding: 12px 28px 80px; }
+.result-overview { display: flex; justify-content: space-between; align-items: center; gap: 28px; padding: 36px; background: #e8efe9; border-radius: 18px; }
+.result-overview p { color: #52625a; line-height: 1.6; }
+.score { flex: 0 0 150px; height: 150px; display: grid; place-content: center; text-align: center; border: 10px solid #2e735a; border-radius: 50%; background: #fff; }
+.score strong { font-size: 3.1rem; line-height: .9; font-family: Georgia, serif; }
+.score span { margin-left: 4px; color: #67766d; font-weight: 800; }
+.score small { display: block; margin-top: 9px; color: #68776e; font-weight: 800; }
+.check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+.check { padding: 21px; background: #fff; border: 1px solid #e1e5e2; border-top-width: 4px; border-radius: 12px; }
+.check.passed { border-top-color: #40966f; }
+.check.failed { border-top-color: #d8904c; }
+.check span { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; color: #6d766f; }
+.check p { margin: 0; color: #5e6962; font-size: .91rem; line-height: 1.55; }
+.lead-card { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 42px; border-radius: 18px; background: #263832; color: #fff; margin-top: 28px; }
+.lead-card h2 { color: #fff; }
+.lead-card p { color: #d3dfd8; line-height: 1.65; }
+.lead-form { display: grid; gap: 10px; }
+.lead-form input { background: #fff; }
+.lead-form button { background: #e2bd5e; color: #23332d; }
+.checkbox { color: #d3dfd8; font-size: .86rem; display: flex; align-items: center; gap: 8px; }
+.checkbox input { width: auto; }
+.message { max-width: 900px; margin: 0 auto 24px; border-radius: 10px; padding: 16px 18px; }
+.error { color: #712c21; background: #ffe9e4; }
+.success { color: #155238; background: #ddf4e5; }
+footer { padding: 28px; border-top: 1px solid #e2e4df; text-align: center; color: #718077; font-size: .82rem; }
+
+@media (max-width: 760px) {
+  .hero { padding: 42px 18px 50px; }
+  .scan-input-row, .result-overview, .lead-card { display: grid; grid-template-columns: 1fr; }
+  .score { justify-self: start; }
+  .check-grid { grid-template-columns: 1fr; }
+  .lead-card { gap: 24px; padding: 26px; }
+  .results { padding: 12px 18px 54px; }
+  .result-overview { padding: 26px; }
+}
