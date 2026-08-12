@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+.vercel/
+coverage/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local diagnostics and logs
+*.log
+.DS_Store
+
+# Never migrate the old diagnostic script that attempts to read another process's environment
+recovered-manus-source/test_login.mjs
