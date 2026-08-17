@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
-import { addContactToActiveCampaign } from "../../lib/activeCampaign";
-import { notifyLead, notifyTeam } from "../../lib/email";
-import { requireMethod, sendJson } from "../../lib/http";
-import { recordLead } from "../../lib/repository";
+import { addContactToActiveCampaign } from "../../lib/activeCampaign.js";
+import { notifyLead, notifyTeam } from "../../lib/email.js";
+import { requireMethod, sendJson } from "../../lib/http.js";
+import { recordLead } from "../../lib/repository.js";
 
 const auditSchema = z.object({
   score: z.number(),

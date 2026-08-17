@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { clearCookie, getCookie, requireMethod, sendJson } from "../../lib/http";
-import { deleteTeamSession, TEAM_SESSION_COOKIE } from "../../lib/session";
+import { clearCookie, getCookie, requireMethod, sendJson } from "../../lib/http.js";
+import { deleteTeamSession, TEAM_SESSION_COOKIE } from "../../lib/session.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!requireMethod(req, res, ["POST"])) return;

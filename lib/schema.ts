@@ -1,4 +1,4 @@
-import type { AuditResult, ScanSource } from "./types";
+import type { AuditResult, ScanSource } from "./types.js";
 
 export interface ScanRow {
   id: number;

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { execute, query } from "./db";
+import { execute, query } from "./db.js";
 
 export const TEAM_SESSION_COOKIE = "geo_team_session";
 

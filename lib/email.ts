@@ -1,4 +1,4 @@
-import type { AuditResult } from "./types";
+import type { AuditResult } from "./types.js";
 
 const mandrillUrl = "https://mandrillapp.com/api/1.0/messages/send.json";
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { execute, query } from "./db";
-import type { AuditResult, ScanSource, TrackingFields } from "./types";
+import { execute, query } from "./db.js";
+import type { AuditResult, ScanSource, TrackingFields } from "./types.js";
 
 function hashSessionToken(token: string): string {
   const secret = process.env.SESSION_SECRET;

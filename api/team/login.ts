@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
-import { requireMethod, sendJson, setCookie } from "../../lib/http";
-import { createTeamSession, TEAM_SESSION_COOKIE, validTeamCredentials } from "../../lib/session";
+import { requireMethod, sendJson, setCookie } from "../../lib/http.js";
+import { createTeamSession, TEAM_SESSION_COOKIE, validTeamCredentials } from "../../lib/session.js";
 
 const inputSchema = z.object({
   username: z.string().trim().min(1),

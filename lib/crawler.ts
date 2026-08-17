@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import type { CrawledPage } from "./types";
+import type { CrawledPage } from "./types.js";
 
 const STEALTH_HEADERS = {
   Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",

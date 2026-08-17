@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
-import { analyzeWebsite } from "../../lib/audit";
-import { crawlWebsite } from "../../lib/crawler";
-import { getCookie, requireMethod, sendJson } from "../../lib/http";
-import { getPercentile, recordScan, saveTeamScan } from "../../lib/repository";
-import { isValidTeamSession, TEAM_SESSION_COOKIE } from "../../lib/session";
+import { analyzeWebsite } from "../../lib/audit.js";
+import { crawlWebsite } from "../../lib/crawler.js";
+import { getCookie, requireMethod, sendJson } from "../../lib/http.js";
+import { getPercentile, recordScan, saveTeamScan } from "../../lib/repository.js";
+import { isValidTeamSession, TEAM_SESSION_COOKIE } from "../../lib/session.js";
 
 const requestSchema = z.object({
   url: z.string().trim().min(3).max(512),

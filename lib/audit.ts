@@ -1,6 +1,6 @@
 import { load } from "cheerio";
-import { evaluateJson } from "./llm";
-import type { CrawledPage } from "./types";
+import { evaluateJson } from "./llm.js";
+import type { CrawledPage } from "./types.js";
 
 export interface CheckResult {
   id: string;
