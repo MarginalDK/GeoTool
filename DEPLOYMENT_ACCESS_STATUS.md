@@ -47,3 +47,9 @@ The Vercel-integrated Neon database `geo-tool-preview-db` is ready. Vercel now p
 At the Neon-to-Vercel project-linking step, the Vercel dashboard consumed the initial `g` keystroke as a shortcut, so the project search initially showed `eo-tool-preview`. The selector has now been set to the full project name using a controlled DOM value update; the next check will confirm the project option is available before connecting the database.
 
 The `geo-tool-preview` project has been selected for the Neon connection. The Vercel environment-variable prefix has been set to `DATABASE`, so the integration will create the `DATABASE_URL` variable that the portable application expects. The connection remains scoped to the isolated preview project; no Manus credentials, database, DNS, or deployment is involved.
+
+Neon is now connected to the separate `geo-tool-preview` Vercel project and is available on the free plan. The connection used a `NEON_DATABASE_URL` environment variable because Vercel had already imported a blank `DATABASE_URL` placeholder from `.env.example`; the application now supports either variable.
+
+A separate Vercel Git authorization blocker was reported by email: automated deployments from the GitHub noreply commit identity are rejected because that identity is not recognized as a member of the Vercel team. This does not change the existing live preview or Manus system, but it must be resolved before future GitHub pushes can automatically update the Vercel project.
+
+Vercel team security settings confirm that `Require Verified Commits` is disabled, so the GitHub noreply-identity rejection is not caused by Vercel’s verified-commit enforcement. The remaining likely cause is a mismatch between the GitHub author identity used for the pushed commits and the Vercel account/team membership associated with Git deployments.
