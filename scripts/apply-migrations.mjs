@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { neon } from "@neondatabase/serverless";
 
-const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL or NEON_DATABASE_URL is required to apply migrations.");
+const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL || process.env.NEON_DATABASE_DATABASE_URL;
+if (!url) throw new Error("A Neon connection variable or DATABASE_URL is required to apply migrations.");
 
 const sql = neon(url);
 const migration = await readFile(new URL("../migrations/001_initial.sql", import.meta.url), "utf8");
