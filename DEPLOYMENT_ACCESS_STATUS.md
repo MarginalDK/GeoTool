@@ -31,3 +31,19 @@ The embedded Neon configuration panel repeatedly closed before its continuation 
 The user reports that Neon email verification is complete. The direct Neon console still presents a login form when opened without Vercel single sign-on, while the Vercel-managed native-integration flow remains the correct path for account provisioning and billing. The next attempt will use the form’s keyboard-accessible region field rather than a coordinate click.
 
 The Neon region search field is keyboard-accessible, but pressing Enter caused the embedded panel to close before a selection could be confirmed. The configuration flow remains incomplete; no database or billable plan has been created.
+
+The GitHub main branch now contains the Neon-compatible application build and passes local type checking and production build validation. Vercel recognizes the repository as a Vite application and displays twelve deployment variables from `.env.example`; no secret values have been entered. The project-import form is ready to create a separate preview project.
+
+A separate Vercel project named `geo-tool-preview` has been created from the GitHub `main` branch, and its initial deployment has been started. No provider secrets or database connection string were entered at import time, so scan, lead, and team API functions remain intentionally unconfigured until the isolated Neon database and preview credentials are connected.
+
+The initial `geo-tool-preview` deployment is in progress on Vercel and is building commit `5c42486` (`feat: migrate preview data layer to Neon Postgres`). Vercel has completed dependency installation and is using the repository’s TypeScript configuration. The deployment has not yet reached a ready or failed state.
+
+The deployment is ready at https://geo-tool-preview.vercel.app. The public preview frontend was opened and verified to render the parallel-migration banner, Danish audit form, and migration-specific footer. The database-backed scan and lead workflows are not yet tested because no Neon connection string or service credentials have been configured.
+
+The user-approved free Neon resource has been requested with the Vercel resource name `geo-tool-preview-db`. The current Vercel-native provisioning flow confirms the free plan (0.5 GB storage, 100 CU-hours per project) and is now finalizing authorization. The displayed region is Washington, D.C. (iad1) and Neon built-in authentication is enabled; neither setting affects the existing Manus system.
+
+The Vercel-integrated Neon database `geo-tool-preview-db` is ready. Vercel now presents the project-linking step, where the new database can be connected to the separate `geo-tool-preview` project and made available as a scoped environment variable. The live Manus deployment and database remain separate and untouched.
+
+At the Neon-to-Vercel project-linking step, the Vercel dashboard consumed the initial `g` keystroke as a shortcut, so the project search initially showed `eo-tool-preview`. The selector has now been set to the full project name using a controlled DOM value update; the next check will confirm the project option is available before connecting the database.
+
+The `geo-tool-preview` project has been selected for the Neon connection. The Vercel environment-variable prefix has been set to `DATABASE`, so the integration will create the `DATABASE_URL` variable that the portable application expects. The connection remains scoped to the isolated preview project; no Manus credentials, database, DNS, or deployment is involved.
