@@ -27,3 +27,13 @@ The current Vercel frontend is a functional shell and is not sufficient. The reb
 ## Landing-page verification
 
 A 1440 px rendered preview was reviewed after the rebuild. The new Vercel landing page now follows the recovered original composition: compact white navigation, centered editorial serif hero with coral highlight, rounded scan control, social-proof bar, three forest-green benefit cards, and the dark Marginal footer. The prior generic migration-shell layout has been removed. Remaining parity work is to exercise and visually inspect the scan-progress and data-driven result states once preview credentials are available.
+
+The live deployment at `https://geo-tool-preview.vercel.app` was captured and reviewed after Vercel marked commit `1321320` Ready. It matches the locally reviewed rebuilt landing page, confirming that the original-style Marginal composition is deployed rather than only present in the local workspace.
+
+## State verification
+
+The reconstructed dark forest-green scan-progress screen was rendered with a representative URL and reviewed. It contains the recovered dual-ring coral loader, Danish stage language, domain context, and rotating GEO tip treatment. A separate browser-intercepted visual test rendered the results state without creating test records. It confirmed the editorial score summary, result ring, 9-check audit stack, failed-check consequence panel, scanned-page panel, two-column consultation card, and Marginal footer at desktop width. The remaining visual area to port is the team login/dashboard flow.
+
+The reconstructed team-login screen was also rendered and reviewed at desktop width. It restores the original light neutral backdrop, compact coral GEO Audit mark, centered white credential card, Danish access copy, coral sign-in CTA, and return link. The team dashboard will be verified with a browser-intercepted non-production response because preview-only team credentials have not yet been configured.
+
+The reconstructed team dashboard was rendered with browser-intercepted representative data and reviewed. It now reproduces the recovered structure: compact team header, scan/all-scan/lead tabs, coral new-scan action, score rings, scan-history rows, and the original sparse light admin presentation. The simulated response did not write to the preview database.

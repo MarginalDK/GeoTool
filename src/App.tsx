@@ -1,16 +1,20 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  BarChart3,
   Brain,
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock3,
   ChevronUp,
   CircleAlert,
+  ExternalLink,
   FileText,
   Globe2,
   LayoutDashboard,
   LoaderCircle,
+  LogOut,
   LogIn,
   Mail,
   ShieldCheck,
@@ -42,7 +46,32 @@ interface ScanResponse {
   scannedUrls: string[];
 }
 
-type Screen = "landing" | "scanning" | "results" | "thankyou";
+interface SavedScanRow {
+  id: number;
+  website_url: string;
+  website_title?: string;
+  score: number | string;
+  created_at: string;
+}
+
+interface LeadRow {
+  id: number;
+  name: string;
+  company: string;
+  email: string;
+  phone?: string;
+  website_url: string;
+  score: number | string;
+  created_at: string;
+}
+
+interface DashboardData {
+  scans: SavedScanRow[];
+  leads: LeadRow[];
+  allScans: Array<{ id: number; website_url: string; score: number | string; source: string; created_at: string; utm_campaign?: string }>;
+}
+
+type Screen = "landing" | "scanning" | "results" | "thankyou" | "teamLogin" | "teamDashboard";
 
 const ACCENT = "#ff8f65";
 const FOREST = "#4d5d4d";
@@ -164,6 +193,13 @@ export function App() {
   const [stage, setStage] = useState(0);
   const [tip, setTip] = useState(0);
   const [leadError, setLeadError] = useState("");
+  const [teamUsername, setTeamUsername] = useState("");
+  const [teamPassword, setTeamPassword] = useState("");
+  const [teamError, setTeamError] = useState("");
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [teamTab, setTeamTab] = useState<"scans" | "all" | "leads">("scans");
   const scanStartedAt = useRef(0);
 
   useEffect(() => {
@@ -210,7 +246,67 @@ export function App() {
     } catch { setLeadError("Der opstod en fejl. Prøv venligst igen."); }
   }
 
+  async function loadDashboard() {
+    setDashboardLoading(true);
+    try {
+      const response = await fetch("/api/team/dashboard");
+      const data = await response.json() as DashboardData & { error?: string };
+      if (!response.ok) throw new Error(data.error || "Kunne ikke hente dashboardet.");
+      setDashboard(data);
+      setScreen("teamDashboard");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : "Kunne ikke hente dashboardet.");
+      setScreen("teamLogin");
+    } finally { setDashboardLoading(false); }
+  }
+
+  async function loginTeam(event: FormEvent) {
+    event.preventDefault();
+    setTeamError(""); setTeamLoading(true);
+    try {
+      const response = await fetch("/api/team/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: teamUsername, password: teamPassword }) });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Forkert brugernavn eller adgangskode.");
+      await loadDashboard();
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : "Forkert brugernavn eller adgangskode.");
+    } finally { setTeamLoading(false); }
+  }
+
+  async function logoutTeam() {
+    await fetch("/api/team/logout", { method: "POST" }).catch(() => undefined);
+    setDashboard(null); setTeamPassword(""); setTeamError(""); setScreen("landing");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function resetScan() { setScan(null); setUrl(""); setScanError(""); setScreen("landing"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+  if (screen === "teamLogin") return (
+    <main className="team-login-page">
+      <section className="team-login-panel">
+        <button className="team-brand" onClick={resetScan}><span><Zap size={17} /></span>GEO Audit</button>
+        <div className="team-login-card"><h1>Team login</h1><p>Log ind for at tilgå scan-historik og admin-dashboard.</p>
+          <form onSubmit={loginTeam}><label>Brugernavn<input autoComplete="username" value={teamUsername} onChange={event => setTeamUsername(event.target.value)} placeholder="din@email.dk" required /></label><label>Adgangskode<input type="password" autoComplete="current-password" value={teamPassword} onChange={event => setTeamPassword(event.target.value)} placeholder="••••••••" required /></label>{teamError && <p className="team-error">{teamError}</p>}<button className="coral-button" disabled={teamLoading} type="submit">{teamLoading ? <><LoaderCircle size={16} className="spin" />Logger ind...</> : <><LogIn size={16} />Log ind</>}</button></form>
+        </div><button className="back-home" onClick={resetScan}>← Tilbage til forsiden</button>
+      </section>
+    </main>
+  );
+
+  if (screen === "teamDashboard") return (
+    <main className="team-dashboard-page">
+      <header className="team-dashboard-header"><div className="team-dashboard-shell"><button className="dashboard-home" onClick={resetScan}>← Forsiden</button><span className="dashboard-rule" /><div className="dashboard-title"><span><Zap size={14} /></span>Team Dashboard</div><button className="dashboard-logout" onClick={logoutTeam}><LogOut size={15} />Log ud</button></div></header>
+      <section className="team-dashboard-shell dashboard-content">
+        <div className="dashboard-tabs"><button className={teamTab === "scans" ? "active" : ""} onClick={() => setTeamTab("scans")}><BarChart3 size={16} />Mine scans</button><button className={teamTab === "all" ? "active" : ""} onClick={() => setTeamTab("all")}><Globe2 size={16} />Alle scans</button><button className={teamTab === "leads" ? "active" : ""} onClick={() => setTeamTab("leads")}><Users size={16} />Leads</button></div>
+        {dashboardLoading && <div className="dashboard-empty">Indlæser dashboard...</div>}
+        {!dashboardLoading && dashboard && <>
+          {teamTab === "scans" && <section><div className="dashboard-section-header"><div><p className="eyebrow">TEAMOVERSIGT</p><h1>Scan-historik</h1></div><button className="coral-button compact" onClick={resetScan}><Zap size={15} />Ny scanning</button></div>{dashboard.scans.length ? <div className="dashboard-list">{dashboard.scans.map(item => <article key={item.id}><div className="mini-score" style={{ "--score-color": Number(item.score) >= 70 ? "#22c55e" : Number(item.score) >= 40 ? "#f59e0b" : "#ef4444" } as React.CSSProperties}><strong>{Math.round(Number(item.score))}</strong></div><div><h2>{item.website_title || item.website_url}</h2><a href={item.website_url} target="_blank" rel="noreferrer">{item.website_url}<ExternalLink size={13} /></a><p><Clock3 size={13} />{new Date(item.created_at).toLocaleString("da-DK", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p></div><ChevronDown size={17} /></article>)}</div> : <div className="dashboard-empty"><BarChart3 size={31} /><p>Ingen scans endnu. Kør din første scanning fra forsiden.</p></div>}</section>}
+          {teamTab === "all" && <section><div className="dashboard-section-header"><div><p className="eyebrow">ADMINOVERSIGT</p><h1>Alle scans</h1></div><span className="dashboard-total">{dashboard.allScans.length} scans i alt</span></div>{dashboard.allScans.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Hjemmeside</th><th>Score</th><th>Kilde</th><th>Kampagne</th><th>Dato</th></tr></thead><tbody>{dashboard.allScans.map(item => <tr key={`${item.source}-${item.id}`}><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{item.source === "team" ? "Team" : "Offentlig"}</td><td>{item.utm_campaign || "—"}</td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Globe2 size={31} /><p>Ingen scans i databasen endnu.</p></div>}</section>}
+          {teamTab === "leads" && <section><div className="dashboard-section-header"><div><p className="eyebrow">KONTAKTER</p><h1>Indkomne leads</h1></div><span className="dashboard-total">{dashboard.leads.length} i alt</span></div>{dashboard.leads.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Navn</th><th>Virksomhed</th><th>Email</th><th>Hjemmeside</th><th>Score</th><th>Dato</th></tr></thead><tbody>{dashboard.leads.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.company}</td><td><a className="lead-email" href={`mailto:${item.email}`}>{item.email}</a></td><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Users size={31} /><p>Ingen leads endnu.</p></div>}</section>}
+        </>}
+      </section>
+    </main>
+  );
 
   if (screen === "scanning") return (
     <main className="scanning-screen">
@@ -240,7 +336,7 @@ export function App() {
 
   return (
     <main className="landing-page">
-      <nav className="top-nav"><div className="site-shell"><button className="brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span><Zap size={16} /></span>GEO Audit</button><a className="team-link" href="#team"><LogIn size={15} />Team login</a></div></nav>
+      <nav className="top-nav"><div className="site-shell"><button className="brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span><Zap size={16} /></span>GEO Audit</button><button className="team-link" onClick={() => { setTeamError(""); setScreen("teamLogin"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><LogIn size={15} />Team login</button></div></nav>
       <section className="site-shell landing-hero"><div className="hero-pill"><Brain size={16} />Generative Engine Optimization</div><h1>Er din hjemmeside klar til<br /><em>AI-søgemaskiner?</em></h1><p>Scan din hjemmeside og få en øjeblikkelig vurdering af, om du er optimeret til Google AI Overviews, Perplexity og ChatGPT — de søgemaskiner der definerer fremtidens synlighed.</p><form className="hero-scan-form" onSubmit={startScan}><Globe2 size={21} /><input aria-label="Din hjemmesides adresse" value={url} onChange={event => setUrl(event.target.value)} placeholder="f.eks. dinvirksomhed.dk" /><button type="submit">Scan nu</button></form>{scanError && <p className="scan-error"><CircleAlert size={16} />{scanError}</p>}<small>Ingen registrering · Resultater på under 30 sekunder</small></section>
       <section className="proof-strip"><div className="site-shell">{[{ icon: <Users />, text: `${scanCount > 0 ? scanCount.toLocaleString("da-DK") : "150+"} scanninger udført` }, { icon: <ShieldCheck />, text: "9 GEO-checks pr. scanning" }, { icon: <Brain />, text: "AI-drevet E-E-A-T analyse" }, { icon: <TrendingUp />, text: "Percentil-sammenligning med andre sider" }].map(item => <div key={item.text}>{item.icon}<span>{item.text}</span></div>)}</div></section>
       <section className="benefits"><div className="site-shell"><article><span><ShieldCheck size={22} /></span><h2>Strukturerede Data</h2><p>Vi tjekker om din hjemmeside har den Schema-markering, som AI-søgemaskiner bruger til at forstå din virksomhed.</p></article><article><span><Brain size={22} /></span><h2>E-E-A-T Signaler</h2><p>AI-analyse af dine troværdighedssignaler — forfatter-attribution, kildehenvisninger og transparens.</p></article><article><span><Zap size={22} /></span><h2>Semantisk Struktur</h2><p>Kontrol af din HTML-struktur, overskriftshierarki og indholdsorganisering for optimal AI-læsbarhed.</p></article></div></section>
