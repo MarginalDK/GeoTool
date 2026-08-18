@@ -89,3 +89,9 @@ The user replaced the `ACTIVECAMPAIGN_API_URL` value in Vercel after the `ENOTFO
 ## Final ActiveCampaign validation — 2026-08-18
 
 After the user updated `ACTIVECAMPAIGN_API_URL`, the Vercel preview was redeployed from Git commit `c64c597`. The final authorized lead test for `nikkie+test1@marginal.dk` returned HTTP 200 with `leadSaved: true` and successful results for `activeCampaign`, `leadEmail`, and `teamEmail`. The ActiveCampaign integration is now validated from the Vercel preview. The Manus deployment remains unmodified and continues to be the live fallback.
+
+## Dashboard and email parity deployment — 2026-08-18
+
+Git commit `1f75bb0` adds authenticated server-side search, filtering, pagination, and per-scan detail retrieval to the Vercel team dashboard. It also restores the full three-recipient admin notification, branded lead report, recipient rejection detection, and the standalone newsletter subscription/report endpoint. Local TypeScript and production builds passed before deployment. Vercel deployment was observed building and remains separate from the Manus deployment.
+
+The production Vercel deployment for `1f75bb0` reached Ready status. Non-destructive public smoke tests confirmed that the new dashboard and saved-scan routes return 401 without a team session and that the newsletter endpoint rejects incomplete input with 400, demonstrating that the routes are deployed and protected rather than publicly exposing dashboard or database data.
