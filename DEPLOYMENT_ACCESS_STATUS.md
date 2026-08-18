@@ -81,3 +81,7 @@ The Vercel logs confirm that the funded audit completed without a new LLM error.
 ## Corrected ActiveCampaign re-test — 2026-08-18
 
 After the original contact-sync, list-subscription, and tag workflow was restored and deployment `d1c30a3` reached Ready, the authorized follow-up test lead returned HTTP 207. The lead was saved in the isolated Neon database. Mandrill lead and team-email operations both fulfilled in the response, while the ActiveCampaign operation failed with a network-level `fetch failed` error. Vercel logs at `https://vercel.com/nikkies-projects-be8a813c/geo-tool-preview/logs` record the same failure. The current application response does not include the underlying fetch cause, so the next diagnostic change will add a safe network-cause code without exposing a secret value.
+
+## ActiveCampaign endpoint update pending redeploy — 2026-08-18
+
+The user replaced the `ACTIVECAMPAIGN_API_URL` value in Vercel after the `ENOTFOUND` diagnosis. A new GitHub deployment is required so the Vercel runtime loads the revised environment variable before the next authorized CRM test.
