@@ -32,14 +32,14 @@ function sanitizeLimit(value: number | undefined): number {
   return Number.isFinite(value) ? Math.min(100, Math.max(10, Math.floor(value!))) : 25;
 }
 
-function scanChannelSql(): string {
+export function scanChannelSql(): string {
   return `CASE
-    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%activecampaign%' THEN 'activecampaign'
-    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%facebook%' OR LOWER(COALESCE(utm_medium, '')) LIKE '%facebook%' THEN 'facebook'
-    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%instagram%' OR LOWER(COALESCE(utm_medium, '')) LIKE '%instagram%' THEN 'instagram'
-    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%google%' OR LOWER(COALESCE(utm_medium, '')) LIKE '%cpc%' THEN 'google'
-    WHEN COALESCE(utm_source, '') <> '' OR COALESCE(utm_medium, '') <> '' THEN 'organic'
-    ELSE 'unknown'
+    WHEN LOWER(COALESCE(referrer, '')) LIKE '%instagram.com%' OR LOWER(COALESCE(utm_source, '')) LIKE '%instagram%' THEN 'instagram'
+    WHEN LOWER(COALESCE(utm_medium, '')) LIKE '%email%' OR LOWER(COALESCE(utm_medium, '')) LIKE '%newsletter%' OR LOWER(COALESCE(utm_medium, '')) LIKE '%mail%' OR LOWER(COALESCE(utm_source, '')) LIKE '%activecampaign%' OR LOWER(COALESCE(utm_source, '')) LIKE 'ac-%' THEN 'activecampaign'
+    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%facebook%' OR LOWER(COALESCE(utm_source, '')) LIKE '%fb%' OR LOWER(COALESCE(referrer, '')) LIKE '%facebook.com%' THEN 'facebook'
+    WHEN LOWER(COALESCE(utm_source, '')) LIKE '%google%' OR LOWER(COALESCE(referrer, '')) LIKE '%google.com%' THEN 'google'
+    WHEN utm_source IS NULL AND utm_medium IS NULL AND referrer IS NULL THEN 'unknown'
+    ELSE 'organic'
   END`;
 }
 
