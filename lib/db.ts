@@ -77,3 +77,9 @@ export async function execute(statement: string, params: unknown[] = []): Promis
   await ensureSchema(sql);
   await sql.query(statement, params);
 }
+
+export async function transaction(statements: Array<{ statement: string; params?: unknown[] }>): Promise<void> {
+  const sql = connection();
+  await ensureSchema(sql);
+  await sql.transaction(statements.map(({ statement, params = [] }) => sql.query(statement, params)));
+}
