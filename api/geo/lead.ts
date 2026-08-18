@@ -44,7 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         tags,
         status: input.subscribeNewsletter ? "subscribed" : "unconfirmed",
       }),
-      notifyLead(input),
+      notifyLead({ ...input, isNewsletterSignup: input.subscribeNewsletter }),
       notifyTeam(input),
     ]);
     const integrations = ["activeCampaign", "leadEmail", "teamEmail"].map((name, index) => {

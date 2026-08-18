@@ -121,3 +121,14 @@ export async function addContactToActiveCampaign(input: {
 
   console.info("ActiveCampaign contact synchronized", { contactId, listId: config.listId, tagCount: input.tags.length });
 }
+
+export async function subscribeToNewsletter(input: { email: string; name?: string }): Promise<void> {
+  const [firstName, ...rest] = (input.name ?? "").trim().split(/\s+/).filter(Boolean);
+  await addContactToActiveCampaign({
+    email: input.email,
+    firstName: firstName || undefined,
+    lastName: rest.join(" ") || undefined,
+    tags: ["Nyhedsbrev", "Tool: GEO-analyse"],
+    status: "subscribed",
+  });
+}

@@ -6,8 +6,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   ChevronUp,
+  CalendarDays,
+  Filter,
+  Search,
   CircleAlert,
   ExternalLink,
   FileText,
@@ -52,6 +57,7 @@ interface SavedScanRow {
   website_title?: string;
   score: number | string;
   created_at: string;
+  audit_results?: AuditResult | string;
 }
 
 interface LeadRow {
@@ -65,13 +71,47 @@ interface LeadRow {
   created_at: string;
 }
 
-interface DashboardData {
-  scans: SavedScanRow[];
-  leads: LeadRow[];
-  allScans: Array<{ id: number; website_url: string; score: number | string; source: string; created_at: string; utm_campaign?: string }>;
+interface PageResult<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
-type Screen = "landing" | "scanning" | "results" | "thankyou" | "teamLogin" | "teamDashboard";
+interface AllScanRow {
+  id: number;
+  website_url: string;
+  score: number | string;
+  source: string;
+  created_at: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  channel?: string;
+}
+
+interface DashboardFilters {
+  scanPage: number;
+  scanSearch: string;
+  allPage: number;
+  allSearch: string;
+  leadPage: number;
+  leadSearch: string;
+  dateFrom: string;
+  dateTo: string;
+  source: string;
+  channel: string;
+  campaign: string;
+}
+
+interface DashboardData {
+  scans: PageResult<SavedScanRow>;
+  leads: PageResult<LeadRow>;
+  allScans: PageResult<AllScanRow>;
+  campaigns: string[];
+}
+
+type Screen = "landing" | "scanning" | "results" | "thankyou" | "teamLogin" | "teamDashboard" | "teamScanDetail";
 
 const ACCENT = "#ff8f65";
 const FOREST = "#4d5d4d";
@@ -200,6 +240,11 @@ export function App() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [teamTab, setTeamTab] = useState<"scans" | "all" | "leads">("scans");
+  const [selectedTeamScan, setSelectedTeamScan] = useState<SavedScanRow | null>(null);
+  const [dashboardFilters, setDashboardFilters] = useState<DashboardFilters>({
+    scanPage: 1, scanSearch: "", allPage: 1, allSearch: "", leadPage: 1, leadSearch: "",
+    dateFrom: "", dateTo: "", source: "", channel: "", campaign: "",
+  });
   const scanStartedAt = useRef(0);
 
   useEffect(() => {
@@ -246,18 +291,42 @@ export function App() {
     } catch { setLeadError("Der opstod en fejl. Prøv venligst igen."); }
   }
 
-  async function loadDashboard() {
+  async function loadDashboard(filters: DashboardFilters = dashboardFilters, openDashboard = false) {
     setDashboardLoading(true);
     try {
-      const response = await fetch("/api/team/dashboard");
+      const query = new URLSearchParams();
+      Object.entries(filters).forEach(([key, value]) => { if (value !== "" && value !== 1) query.set(key, String(value)); });
+      const response = await fetch(`/api/team/dashboard?${query.toString()}`);
       const data = await response.json() as DashboardData & { error?: string };
       if (!response.ok) throw new Error(data.error || "Kunne ikke hente dashboardet.");
       setDashboard(data);
-      setScreen("teamDashboard");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (openDashboard) {
+        setScreen("teamDashboard");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (error) {
       setTeamError(error instanceof Error ? error.message : "Kunne ikke hente dashboardet.");
-      setScreen("teamLogin");
+      if (openDashboard) setScreen("teamLogin");
+    } finally { setDashboardLoading(false); }
+  }
+
+  function updateDashboardFilters(change: Partial<DashboardFilters>) {
+    const next = { ...dashboardFilters, ...change };
+    setDashboardFilters(next);
+    void loadDashboard(next);
+  }
+
+  async function loadTeamScan(id: number) {
+    setDashboardLoading(true);
+    try {
+      const response = await fetch(`/api/team/scan?id=${id}`);
+      const data = await response.json() as { scan?: SavedScanRow; error?: string };
+      if (!response.ok || !data.scan) throw new Error(data.error || "Kunne ikke hente denne scan.");
+      setSelectedTeamScan(data.scan);
+      setScreen("teamScanDetail");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : "Kunne ikke hente denne scan.");
     } finally { setDashboardLoading(false); }
   }
 
@@ -268,7 +337,7 @@ export function App() {
       const response = await fetch("/api/team/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: teamUsername, password: teamPassword }) });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "Forkert brugernavn eller adgangskode.");
-      await loadDashboard();
+      await loadDashboard(dashboardFilters, true);
     } catch (error) {
       setTeamError(error instanceof Error ? error.message : "Forkert brugernavn eller adgangskode.");
     } finally { setTeamLoading(false); }
@@ -276,7 +345,7 @@ export function App() {
 
   async function logoutTeam() {
     await fetch("/api/team/logout", { method: "POST" }).catch(() => undefined);
-    setDashboard(null); setTeamPassword(""); setTeamError(""); setScreen("landing");
+    setDashboard(null); setSelectedTeamScan(null); setTeamPassword(""); setTeamError(""); setScreen("landing");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -293,20 +362,38 @@ export function App() {
     </main>
   );
 
-  if (screen === "teamDashboard") return (
-    <main className="team-dashboard-page">
-      <header className="team-dashboard-header"><div className="team-dashboard-shell"><button className="dashboard-home" onClick={resetScan}>← Forsiden</button><span className="dashboard-rule" /><div className="dashboard-title"><span><Zap size={14} /></span>Team Dashboard</div><button className="dashboard-logout" onClick={logoutTeam}><LogOut size={15} />Log ud</button></div></header>
-      <section className="team-dashboard-shell dashboard-content">
-        <div className="dashboard-tabs"><button className={teamTab === "scans" ? "active" : ""} onClick={() => setTeamTab("scans")}><BarChart3 size={16} />Mine scans</button><button className={teamTab === "all" ? "active" : ""} onClick={() => setTeamTab("all")}><Globe2 size={16} />Alle scans</button><button className={teamTab === "leads" ? "active" : ""} onClick={() => setTeamTab("leads")}><Users size={16} />Leads</button></div>
-        {dashboardLoading && <div className="dashboard-empty">Indlæser dashboard...</div>}
-        {!dashboardLoading && dashboard && <>
-          {teamTab === "scans" && <section><div className="dashboard-section-header"><div><p className="eyebrow">TEAMOVERSIGT</p><h1>Scan-historik</h1></div><button className="coral-button compact" onClick={resetScan}><Zap size={15} />Ny scanning</button></div>{dashboard.scans.length ? <div className="dashboard-list">{dashboard.scans.map(item => <article key={item.id}><div className="mini-score" style={{ "--score-color": Number(item.score) >= 70 ? "#22c55e" : Number(item.score) >= 40 ? "#f59e0b" : "#ef4444" } as React.CSSProperties}><strong>{Math.round(Number(item.score))}</strong></div><div><h2>{item.website_title || item.website_url}</h2><a href={item.website_url} target="_blank" rel="noreferrer">{item.website_url}<ExternalLink size={13} /></a><p><Clock3 size={13} />{new Date(item.created_at).toLocaleString("da-DK", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p></div><ChevronDown size={17} /></article>)}</div> : <div className="dashboard-empty"><BarChart3 size={31} /><p>Ingen scans endnu. Kør din første scanning fra forsiden.</p></div>}</section>}
-          {teamTab === "all" && <section><div className="dashboard-section-header"><div><p className="eyebrow">ADMINOVERSIGT</p><h1>Alle scans</h1></div><span className="dashboard-total">{dashboard.allScans.length} scans i alt</span></div>{dashboard.allScans.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Hjemmeside</th><th>Score</th><th>Kilde</th><th>Kampagne</th><th>Dato</th></tr></thead><tbody>{dashboard.allScans.map(item => <tr key={`${item.source}-${item.id}`}><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{item.source === "team" ? "Team" : "Offentlig"}</td><td>{item.utm_campaign || "—"}</td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Globe2 size={31} /><p>Ingen scans i databasen endnu.</p></div>}</section>}
-          {teamTab === "leads" && <section><div className="dashboard-section-header"><div><p className="eyebrow">KONTAKTER</p><h1>Indkomne leads</h1></div><span className="dashboard-total">{dashboard.leads.length} i alt</span></div>{dashboard.leads.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Navn</th><th>Virksomhed</th><th>Email</th><th>Hjemmeside</th><th>Score</th><th>Dato</th></tr></thead><tbody>{dashboard.leads.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.company}</td><td><a className="lead-email" href={`mailto:${item.email}`}>{item.email}</a></td><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Users size={31} /><p>Ingen leads endnu.</p></div>}</section>}
-        </>}
-      </section>
-    </main>
-  );
+  if (screen === "teamScanDetail" && selectedTeamScan) {
+    let auditResult: AuditResult | null = null;
+    try { auditResult = typeof selectedTeamScan.audit_results === "string" ? JSON.parse(selectedTeamScan.audit_results) as AuditResult : selectedTeamScan.audit_results ?? null; } catch { auditResult = null; }
+    return <main className="team-dashboard-page"><header className="team-dashboard-header"><div className="team-dashboard-shell"><button className="dashboard-home" onClick={() => setScreen("teamDashboard")}>← Scan-historik</button><span className="dashboard-rule" /><div className="dashboard-title"><span><Zap size={14} /></span>Scan-detaljer</div><button className="dashboard-logout" onClick={logoutTeam}><LogOut size={15} />Log ud</button></div></header><section className="team-dashboard-shell team-scan-detail"><p className="eyebrow">GEMT GEO-ANALYSE</p><h1>{selectedTeamScan.website_title || selectedTeamScan.website_url}</h1><a href={selectedTeamScan.website_url} target="_blank" rel="noreferrer">{selectedTeamScan.website_url}<ExternalLink size={15} /></a><div className="team-scan-score"><ScoreRing score={Math.round(Number(selectedTeamScan.score))} /><p>Gemte {new Date(selectedTeamScan.created_at).toLocaleString("da-DK", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p></div>{auditResult ? <><div className="section-heading"><div><p className="eyebrow">DETALJERET ANALYSE</p><h2>{auditResult.checks.length} GEO-checks</h2></div><span>{auditResult.checks.filter(check => check.passed).length} af {auditResult.checks.length} bestået</span></div><div className="checks-list">{auditResult.checks.map(check => <CheckCard key={check.id} check={check} />)}</div></> : <div className="dashboard-empty"><FileText size={31} /><p>Detaljeret analyseresultat er ikke tilgængeligt for denne ældre scan.</p></div>}</section></main>;
+  }
+
+  if (screen === "teamDashboard") {
+    const pageControl = (page: number, total: number, limit: number, onPage: (next: number) => void) => {
+      const lastPage = Math.max(1, Math.ceil(total / limit));
+      return <nav className="dashboard-pagination" aria-label="Sideskift"><span>Side {page} af {lastPage}</span><div><button type="button" disabled={page <= 1 || dashboardLoading} onClick={() => onPage(page - 1)}><ChevronLeft size={15} />Forrige</button><button type="button" disabled={page >= lastPage || dashboardLoading} onClick={() => onPage(page + 1)}>Næste<ChevronRight size={15} /></button></div></nav>;
+    };
+
+    return (
+      <main className="team-dashboard-page">
+        <header className="team-dashboard-header"><div className="team-dashboard-shell"><button className="dashboard-home" onClick={resetScan}>← Forsiden</button><span className="dashboard-rule" /><div className="dashboard-title"><span><Zap size={14} /></span>Team Dashboard</div><button className="dashboard-logout" onClick={logoutTeam}><LogOut size={15} />Log ud</button></div></header>
+        <section className="team-dashboard-shell dashboard-content">
+          <div className="dashboard-tabs"><button className={teamTab === "scans" ? "active" : ""} onClick={() => setTeamTab("scans")}><BarChart3 size={16} />Mine scans</button><button className={teamTab === "all" ? "active" : ""} onClick={() => setTeamTab("all")}><Globe2 size={16} />Alle scans</button><button className={teamTab === "leads" ? "active" : ""} onClick={() => setTeamTab("leads")}><Users size={16} />Leads</button></div>
+          {dashboardLoading && <p className="dashboard-loading" role="status"><LoaderCircle size={16} className="spin" />Opdaterer resultater...</p>}
+          {dashboard && <>
+            {teamTab === "scans" && <section><div className="dashboard-section-header"><div><p className="eyebrow">TEAMOVERSIGT</p><h1>Scan-historik</h1></div><button className="coral-button compact" onClick={resetScan}><Zap size={15} />Ny scanning</button></div>
+              <label className="dashboard-search"><Search size={16} /><input value={dashboardFilters.scanSearch} onChange={event => updateDashboardFilters({ scanSearch: event.target.value, scanPage: 1 })} placeholder="Søg i mine scans" aria-label="Søg i mine scans" /></label>
+              {dashboard.scans.rows.length ? <><div className="dashboard-list">{dashboard.scans.rows.map(item => <article key={item.id} className="team-scan-row" role="button" tabIndex={0} onClick={() => void loadTeamScan(item.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void loadTeamScan(item.id); } }}><div className="mini-score" style={{ "--score-color": Number(item.score) >= 70 ? "#22c55e" : Number(item.score) >= 40 ? "#f59e0b" : "#ef4444" } as React.CSSProperties}><strong>{Math.round(Number(item.score))}</strong></div><div><h2>{item.website_title || item.website_url}</h2><a href={item.website_url} target="_blank" rel="noreferrer">{item.website_url}<ExternalLink size={13} /></a><p><Clock3 size={13} />{new Date(item.created_at).toLocaleString("da-DK", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p></div><ChevronDown size={17} /></article>)}</div>{pageControl(dashboard.scans.page, dashboard.scans.total, dashboard.scans.limit, scanPage => updateDashboardFilters({ scanPage }))}</> : <div className="dashboard-empty"><BarChart3 size={31} /><p>Ingen scans matcher din søgning.</p></div>}</section>}
+            {teamTab === "all" && <section><div className="dashboard-section-header"><div><p className="eyebrow">ADMINOVERSIGT</p><h1>Alle scans</h1></div><span className="dashboard-total">{dashboard.allScans.total} scans i alt</span></div>
+              <div className="dashboard-filter-panel"><div className="dashboard-search"><Search size={16} /><input value={dashboardFilters.allSearch} onChange={event => updateDashboardFilters({ allSearch: event.target.value, allPage: 1 })} placeholder="Søg hjemmeside, kampagne eller kilde" aria-label="Søg alle scans" /></div><div className="dashboard-filter-row"><Filter size={16} /><select value={dashboardFilters.source} onChange={event => updateDashboardFilters({ source: event.target.value, allPage: 1 })}><option value="">Alle kilder</option><option value="public">Offentlig</option><option value="team">Team</option><option value="api">API</option></select><select value={dashboardFilters.channel} onChange={event => updateDashboardFilters({ channel: event.target.value, allPage: 1 })}><option value="">Alle kanaler</option><option value="activecampaign">ActiveCampaign</option><option value="facebook">Facebook</option><option value="google">Google</option><option value="instagram">Instagram</option><option value="organic">Organisk</option><option value="unknown">Ukendt</option></select><select value={dashboardFilters.campaign} onChange={event => updateDashboardFilters({ campaign: event.target.value, allPage: 1 })}><option value="">Alle kampagner</option>{dashboard.campaigns.map(campaign => <option value={campaign} key={campaign}>{campaign}</option>)}</select><label><CalendarDays size={15} />Fra<input type="date" value={dashboardFilters.dateFrom} onChange={event => updateDashboardFilters({ dateFrom: event.target.value, allPage: 1 })} /></label><label><CalendarDays size={15} />Til<input type="date" value={dashboardFilters.dateTo} onChange={event => updateDashboardFilters({ dateTo: event.target.value, allPage: 1 })} /></label></div></div>
+              {dashboard.allScans.rows.length ? <><div className="dashboard-table-wrap"><table><thead><tr><th>Hjemmeside</th><th>Score</th><th>Kanal</th><th>Kampagne</th><th>Dato</th></tr></thead><tbody>{dashboard.allScans.rows.map(item => <tr key={`${item.source}-${item.id}`}><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{item.channel || item.source}</td><td>{item.utm_campaign || "—"}</td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div>{pageControl(dashboard.allScans.page, dashboard.allScans.total, dashboard.allScans.limit, allPage => updateDashboardFilters({ allPage }))}</> : <div className="dashboard-empty"><Globe2 size={31} /><p>Ingen scans matcher de valgte filtre.</p></div>}</section>}
+            {teamTab === "leads" && <section><div className="dashboard-section-header"><div><p className="eyebrow">KONTAKTER</p><h1>Indkomne leads</h1></div><span className="dashboard-total">{dashboard.leads.total} i alt</span></div><label className="dashboard-search"><Search size={16} /><input value={dashboardFilters.leadSearch} onChange={event => updateDashboardFilters({ leadSearch: event.target.value, leadPage: 1 })} placeholder="Søg navn, virksomhed, email eller hjemmeside" aria-label="Søg i leads" /></label>
+              {dashboard.leads.rows.length ? <><div className="dashboard-table-wrap"><table><thead><tr><th>Navn</th><th>Virksomhed</th><th>Email</th><th>Hjemmeside</th><th>Score</th><th>Dato</th></tr></thead><tbody>{dashboard.leads.rows.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.company}</td><td><a className="lead-email" href={`mailto:${item.email}`}>{item.email}</a></td><td>{item.website_url.replace(/^https?:\/\//, "")}</td><td><span className="score-pill">{Math.round(Number(item.score))}%</span></td><td>{new Date(item.created_at).toLocaleDateString("da-DK")}</td></tr>)}</tbody></table></div>{pageControl(dashboard.leads.page, dashboard.leads.total, dashboard.leads.limit, leadPage => updateDashboardFilters({ leadPage }))}</> : <div className="dashboard-empty"><Users size={31} /><p>Ingen leads matcher din søgning.</p></div>}</section>}
+          </>}
+        </section>
+      </main>
+    );
+  }
 
   if (screen === "scanning") return (
     <main className="scanning-screen">
