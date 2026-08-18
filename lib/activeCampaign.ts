@@ -3,10 +3,21 @@ export type ContactStatus = "subscribed" | "unconfirmed";
 type ActiveCampaignConfig = { baseUrl: string; apiKey: string; listId: number };
 
 function getConfig(): ActiveCampaignConfig {
-  const baseUrl = process.env.ACTIVECAMPAIGN_API_URL?.replace(/\/$/, "");
+  const rawBaseUrl = process.env.ACTIVECAMPAIGN_API_URL?.trim();
   const apiKey = process.env.ACTIVECAMPAIGN_API_KEY;
   const listId = Number(process.env.ACTIVECAMPAIGN_LIST_ID);
-  if (!baseUrl || !apiKey) throw new Error("ActiveCampaign is not configured.");
+  if (!rawBaseUrl || !apiKey) throw new Error("ActiveCampaign is not configured.");
+
+  const candidate = /^https?:\/\//i.test(rawBaseUrl) ? rawBaseUrl : `https://${rawBaseUrl}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new Error("ACTIVECAMPAIGN_API_URL must be a valid ActiveCampaign account URL.");
+  }
+  if (parsed.protocol !== "https:") throw new Error("ACTIVECAMPAIGN_API_URL must use HTTPS.");
+  const baseUrl = parsed.origin.replace(/\/$/, "").replace(/\/api\/3$/i, "");
+
   if (!Number.isInteger(listId) || listId <= 0) throw new Error("ACTIVECAMPAIGN_LIST_ID must be a positive integer.");
   return { baseUrl, apiKey, listId };
 }
