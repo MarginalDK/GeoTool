@@ -67,3 +67,13 @@ Commit `211e571` deployed successfully and resolved the Vercel module-packaging 
 Commit `3348a2c` adds support for the exact Vercel-managed `NEON_DATABASE_DATABASE_URL` variable and passed local type checking and production build verification. Vercel started the authorized deployment; the browser status view cleared unexpectedly, so the public API endpoint will be checked directly after the deployment has had time to finish.
 
 The current public preview endpoint checks now pass: `GET /api/geo/count` returned `{"count":0}`, which proves the Vercel function can connect to the separate Neon database and bootstrap the schema, and `GET /api/team/me` returned `{"isLoggedIn":false}` for an anonymous visitor. The remaining parity checks require user-owned crawler and AI provider credentials; CRM and email integrations remain intentionally disabled in preview until explicitly configured.
+
+The visual-parity and team-dashboard commit `53787e5` passed local type checking and production build verification, then was pushed to GitHub with the Vercel-authorized owner identity. Vercel has begun the resulting production deployment for the isolated `geo-tool-preview` project; readiness will be confirmed before resuming external-credential validation.
+
+## Authorized preview validation — 2026-08-18
+
+The isolated Vercel preview successfully completed an authorized live audit of `https://marginal.dk` after the OpenAI account was funded. The `POST /api/geo/run` response returned HTTP 200, a GEO score of 55, nine audit checks, one scanned page, and populated results from both LLM-backed checks. The subsequent public counter response returned `{"count":4}`, confirming that the isolated Neon database persists audit records.
+
+An authorized test lead was submitted to `POST /api/geo/lead` using `nikkie+test1@marginal.dk`, with a Vercel response of HTTP 200 before integration-status reporting was added. The resulting lead is persisted in Neon. The later deployment now returns individual ActiveCampaign, lead-email, and team-email outcomes for future submissions. The CRM configuration is present, but the first response cannot prove an external ActiveCampaign outcome because the prior handler intentionally returned success after `Promise.allSettled`. Mandrill sender-domain rejection is an expected preview limitation until the final production sender domain has been verified.
+
+The Vercel logs confirm that the funded audit completed without a new LLM error. An earlier OpenAI HTTP 429 log is historical evidence from before credits were added.
