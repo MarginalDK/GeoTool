@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import "./dashboard-badges.css";
+import { trackLeadSubmit, trackNewsletterSubmit, trackScanComplete, trackScanStart } from "./lib/dataLayer";
 import {
   ArrowRight,
   BarChart3,
@@ -282,6 +283,7 @@ export function App() {
     event.preventDefault();
     if (!url.trim()) { setScanError("Indtast venligst en URL."); return; }
     setScanError(""); setScan(null); setScreen("scanning"); scanStartedAt.current = Date.now();
+    trackScanStart(url.trim());
     try {
       const response = await fetch("/api/geo/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, ...trackingParameters() }) });
       const data = await response.json() as ScanResponse & { error?: string };
@@ -289,6 +291,7 @@ export function App() {
       window.setTimeout(() => {
         if (!response.ok) { setScanError(data.error || "Vi kunne desværre ikke scanne denne hjemmeside. Kontrollér at URL'en er korrekt og prøv igen."); setScreen("landing"); return; }
         setScan(data); setScanCount(current => current + 1); setScreen("results"); window.scrollTo({ top: 0, behavior: "smooth" });
+        trackScanComplete({ url: url.trim(), score: data.auditResult.score, pagesScanned: data.auditResult.pagesScanned, passedChecks: data.auditResult.checks.filter(check => check.passed).length, totalChecks: data.auditResult.checks.length });
       }, wait);
     } catch {
       const wait = Math.max(0, MIN_SCAN_MS - (Date.now() - scanStartedAt.current));
@@ -304,6 +307,9 @@ export function App() {
     try {
       const response = await fetch("/api/geo/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: values.get("name"), company: values.get("company"), email: values.get("email"), phone: values.get("phone"), subscribeNewsletter: values.get("newsletter") === "on", websiteUrl: url.startsWith("http") ? url : `https://${url}`, auditResult: scan.auditResult }) });
       if (!response.ok) throw new Error();
+      const websiteUrl = url.startsWith("http") ? url : `https://${url}`;
+      trackLeadSubmit({ url: websiteUrl, score: scan.auditResult.score, position: String(values.get("company") || "") });
+      if (values.get("newsletter") === "on") trackNewsletterSubmit({ url: websiteUrl, score: scan.auditResult.score });
       setScreen("thankyou"); window.scrollTo({ top: 0, behavior: "smooth" });
     } catch { setLeadError("Der opstod en fejl. Prøv venligst igen."); }
   }
