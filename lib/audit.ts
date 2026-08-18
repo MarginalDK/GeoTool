@@ -473,7 +473,8 @@ Regler:
       authorExplanation: parsed.authorExplanation || "",
       trustExplanation: "",
     };
-  } catch {
+  } catch (error) {
+    console.error("GEO E-E-A-T LLM analysis failed", error instanceof Error ? error.message : "Unknown LLM error");
     // Even if LLM fails, trust signals result is still available from programmatic check
     return {
       authorAttribution: false,
@@ -555,7 +556,8 @@ Regler:
           "Teksten er primært skrevet til traditionel SEO — med fokus på nøgleord og generelle beskrivelser. AI-søgemaskiner prioriterer indhold, der giver direkte, præcise svar med semantisk dybde.",
       details: parsed.details || "Teksten mangler direkte svar, semantisk dybde eller maskinlæsbar struktur.",
     };
-  } catch {
+  } catch (error) {
+    console.error("GEO writing-style LLM analysis failed", error instanceof Error ? error.message : "Unknown LLM error");
     return {
       id: "geo-writing-style",
       category: "Indhold",
