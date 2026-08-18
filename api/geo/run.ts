@@ -4,6 +4,7 @@ import { analyzeWebsite } from "../../lib/audit.js";
 import { crawlWebsite } from "../../lib/crawler.js";
 import { getCookie, requireMethod, sendJson } from "../../lib/http.js";
 import { getPercentile, recordScan, saveTeamScan } from "../../lib/repository.js";
+import { acquirePublicScanLease } from "../../lib/scanQueue.js";
 import { isValidTeamSession, TEAM_SESSION_COOKIE } from "../../lib/session.js";
 
 const requestSchema = z.object({
@@ -23,6 +24,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const sessionToken = getCookie(req, TEAM_SESSION_COOKIE);
     const isTeam = await isValidTeamSession(sessionToken);
+    const lease = isTeam ? null : await acquirePublicScanLease();
+    if (!isTeam && !lease) return sendJson(res, 429, { error: "Der er i øjeblikket mange der tester deres hjemmeside. Prøv igen om et øjeblik.", retryAfterMs: 2000 });
+
+    try {
     const pages = await crawlWebsite(parsed.data.url);
     const auditResult = await analyzeWebsite(pages);
 
@@ -45,6 +50,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       scannedUrls: pages.map(page => page.url),
       savedScanId,
     });
+    } finally {
+      await lease?.release().catch(() => undefined);
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Scanning fejlede.";
     return sendJson(res, 500, { error: message.length < 200 ? message : "Scanning fejlede — prøv igen om et øjeblik." });

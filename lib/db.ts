@@ -47,6 +47,12 @@ const schemaStatements = [
   )`,
   "CREATE INDEX IF NOT EXISTS saved_scans_session_idx ON saved_scans (session_token_hash)",
   "CREATE INDEX IF NOT EXISTS saved_scans_created_at_idx ON saved_scans (created_at DESC)",
+  `CREATE TABLE IF NOT EXISTS scan_slots (
+    slot SMALLINT PRIMARY KEY,
+    lease_token UUID,
+    expires_at TIMESTAMPTZ
+  )`,
+  "INSERT INTO scan_slots (slot) VALUES (1), (2) ON CONFLICT (slot) DO NOTHING",
 ];
 
 let schemaReady: Promise<void> | undefined;

@@ -135,7 +135,8 @@ const ACCENT = "#ff8f65";
 const FOREST = "#4d5d4d";
 const CARD_GREEN = "#556655";
 const SAGE = "#b5c4b5";
-const MIN_SCAN_MS = 25_000;
+const PUBLIC_MIN_SCAN_MS = 9_000;
+const SCAN_RETRY_MS = 2_000;
 
 const scanStages = [
   "Opretter forbindelse til hjemmesiden...",
@@ -255,6 +256,7 @@ export function App() {
   const [teamPassword, setTeamPassword] = useState("");
   const [teamError, setTeamError] = useState("");
   const [teamLoading, setTeamLoading] = useState(false);
+  const [isTeamMember, setIsTeamMember] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [teamTab, setTeamTab] = useState<"scans" | "all" | "leads">("scans");
@@ -270,9 +272,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    fetch("/api/team/me").then(response => response.ok ? response.json() : null).then(data => setIsTeamMember(Boolean(data?.isLoggedIn))).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (screen !== "scanning") return;
     setStage(0); setTip(0);
-    const stageTimer = window.setInterval(() => setStage(current => Math.min(current + 1, scanStages.length - 2)), MIN_SCAN_MS / (scanStages.length - 1));
+    const stageTimer = window.setInterval(() => setStage(current => Math.min(current + 1, scanStages.length - 2)), PUBLIC_MIN_SCAN_MS / (scanStages.length - 1));
     const tipTimer = window.setInterval(() => setTip(current => (current + 1) % scanTips.length), 5_000);
     return () => { window.clearInterval(stageTimer); window.clearInterval(tipTimer); };
   }, [screen]);
@@ -285,16 +291,23 @@ export function App() {
     setScanError(""); setScan(null); setScreen("scanning"); scanStartedAt.current = Date.now();
     trackScanStart(url.trim());
     try {
-      const response = await fetch("/api/geo/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, ...trackingParameters() }) });
-      const data = await response.json() as ScanResponse & { error?: string };
-      const wait = Math.max(0, MIN_SCAN_MS - (Date.now() - scanStartedAt.current));
+      let response: Response;
+      let data: ScanResponse & { error?: string; retryAfterMs?: number };
+      const deadline = Date.now() + 120_000;
+      do {
+        response = await fetch("/api/geo/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, ...trackingParameters() }) });
+        data = await response.json() as ScanResponse & { error?: string; retryAfterMs?: number };
+        if (response.status !== 429 || isTeamMember || Date.now() >= deadline) break;
+        await new Promise(resolve => window.setTimeout(resolve, Number(data.retryAfterMs) || SCAN_RETRY_MS));
+      } while (true);
+      const wait = isTeamMember ? 0 : Math.max(0, PUBLIC_MIN_SCAN_MS - (Date.now() - scanStartedAt.current));
       window.setTimeout(() => {
         if (!response.ok) { setScanError(data.error || "Vi kunne desværre ikke scanne denne hjemmeside. Kontrollér at URL'en er korrekt og prøv igen."); setScreen("landing"); return; }
         setScan(data); setScanCount(current => current + 1); setScreen("results"); window.scrollTo({ top: 0, behavior: "smooth" });
         trackScanComplete({ url: url.trim(), score: data.auditResult.score, pagesScanned: data.auditResult.pagesScanned, passedChecks: data.auditResult.checks.filter(check => check.passed).length, totalChecks: data.auditResult.checks.length });
       }, wait);
     } catch {
-      const wait = Math.max(0, MIN_SCAN_MS - (Date.now() - scanStartedAt.current));
+      const wait = isTeamMember ? 0 : Math.max(0, PUBLIC_MIN_SCAN_MS - (Date.now() - scanStartedAt.current));
       window.setTimeout(() => { setScanError("Vi kunne desværre ikke scanne denne hjemmeside. Kontrollér at URL'en er korrekt og prøv igen."); setScreen("landing"); }, wait);
     }
   }
@@ -360,6 +373,7 @@ export function App() {
       const response = await fetch("/api/team/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: teamUsername, password: teamPassword }) });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "Forkert brugernavn eller adgangskode.");
+      setIsTeamMember(true);
       await loadDashboard(dashboardFilters, true);
     } catch (error) {
       setTeamError(error instanceof Error ? error.message : "Forkert brugernavn eller adgangskode.");
@@ -368,7 +382,7 @@ export function App() {
 
   async function logoutTeam() {
     await fetch("/api/team/logout", { method: "POST" }).catch(() => undefined);
-    setDashboard(null); setSelectedTeamScan(null); setTeamPassword(""); setTeamError(""); setScreen("landing");
+    setDashboard(null); setSelectedTeamScan(null); setTeamPassword(""); setTeamError(""); setIsTeamMember(false); setScreen("landing");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
