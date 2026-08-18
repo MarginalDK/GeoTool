@@ -24,6 +24,12 @@ async function responseText(response: Response): Promise<string> {
   return text.replace(/\s+/g, " ").trim().slice(0, 300);
 }
 
+function networkCause(error: unknown): string {
+  if (!(error instanceof Error)) return "";
+  const cause = error.cause as { code?: unknown } | undefined;
+  return typeof cause?.code === "string" ? ` (${cause.code})` : "";
+}
+
 export async function addContactToActiveCampaign(input: {
   email: string;
   firstName?: string;
@@ -36,18 +42,23 @@ export async function addContactToActiveCampaign(input: {
   const config = getConfig();
   const apiHeaders = headers(config.apiKey);
 
-  const syncResponse = await fetch(`${config.baseUrl}/api/3/contact/sync`, {
-    method: "POST",
-    headers: apiHeaders,
-    body: JSON.stringify({
-      contact: {
-        email: input.email,
-        ...(input.firstName ? { firstName: input.firstName } : {}),
-        ...(input.lastName ? { lastName: input.lastName } : {}),
-        ...(input.phone ? { phone: input.phone } : {}),
-      },
-    }),
-  });
+  let syncResponse: Response;
+  try {
+    syncResponse = await fetch(`${config.baseUrl}/api/3/contact/sync`, {
+      method: "POST",
+      headers: apiHeaders,
+      body: JSON.stringify({
+        contact: {
+          email: input.email,
+          ...(input.firstName ? { firstName: input.firstName } : {}),
+          ...(input.lastName ? { lastName: input.lastName } : {}),
+          ...(input.phone ? { phone: input.phone } : {}),
+        },
+      }),
+    });
+  } catch (error) {
+    throw new Error(`ActiveCampaign contact sync network request failed${networkCause(error)}.`);
+  }
   if (!syncResponse.ok) throw new Error(`ActiveCampaign contact sync failed with HTTP ${syncResponse.status}: ${await responseText(syncResponse)}`);
 
   const syncData = await syncResponse.json() as { contact?: { id?: string } };
