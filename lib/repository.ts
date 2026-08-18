@@ -14,6 +14,10 @@ export type DashboardQuery = {
   campaign?: string;
 };
 
+// Legacy Manus session tokens are intentionally not migrated. This sentinel makes
+// imported historic scans visible to any authenticated member of the shared team dashboard.
+const migratedManusOwner = "manus-migrated-legacy";
+
 function hashSessionToken(token: string): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is not configured.");
@@ -125,9 +129,9 @@ export async function saveTeamScan(token: string, websiteUrl: string, auditResul
 export async function listTeamScans(token: string, filters: Pick<DashboardQuery, "page" | "limit" | "search"> = {}): Promise<PagedResult<Record<string, unknown>>> {
   const page = sanitizePage(filters.page);
   const limit = sanitizeLimit(filters.limit);
-  const params: unknown[] = [hashSessionToken(token)];
+  const params: unknown[] = [hashSessionToken(token), migratedManusOwner];
   const search = filters.search?.trim();
-  let where = "WHERE session_token_hash = $1";
+  let where = "WHERE (session_token_hash = $1 OR session_token_hash = $2)";
   if (search) {
     params.push(`%${search}%`);
     where += ` AND (website_url ILIKE $${params.length} OR COALESCE(website_title, '') ILIKE $${params.length})`;
@@ -139,7 +143,7 @@ export async function listTeamScans(token: string, filters: Pick<DashboardQuery,
 }
 
 export async function getTeamScan(token: string, id: number): Promise<Record<string, unknown> | null> {
-  const rows = await query<Record<string, unknown>>("SELECT * FROM saved_scans WHERE id = $1 AND session_token_hash = $2 LIMIT 1", [id, hashSessionToken(token)]);
+  const rows = await query<Record<string, unknown>>("SELECT * FROM saved_scans WHERE id = $1 AND (session_token_hash = $2 OR session_token_hash = $3) LIMIT 1", [id, hashSessionToken(token), migratedManusOwner]);
   return rows[0] ?? null;
 }
 
