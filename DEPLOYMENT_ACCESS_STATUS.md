@@ -85,3 +85,7 @@ After the original contact-sync, list-subscription, and tag workflow was restore
 ## ActiveCampaign endpoint update pending redeploy — 2026-08-18
 
 The user replaced the `ACTIVECAMPAIGN_API_URL` value in Vercel after the `ENOTFOUND` diagnosis. A new GitHub deployment is required so the Vercel runtime loads the revised environment variable before the next authorized CRM test.
+
+## Final ActiveCampaign validation — 2026-08-18
+
+After the user updated `ACTIVECAMPAIGN_API_URL`, the Vercel preview was redeployed from Git commit `c64c597`. The final authorized lead test for `nikkie+test1@marginal.dk` returned HTTP 200 with `leadSaved: true` and successful results for `activeCampaign`, `leadEmail`, and `teamEmail`. The ActiveCampaign integration is now validated from the Vercel preview. The Manus deployment remains unmodified and continues to be the live fallback.
